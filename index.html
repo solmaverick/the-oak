@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Oak</title>
-<meta name="description" content="An English oak, planted on 1 January 2027, growing at the speed of a real one. Expected to reach maturity around 2150.">
+<meta name="description" content="A white oak on a North Carolina calendar, planted on January 1, 2027, growing at the speed of a real one. Expected to reach maturity around 2150.">
 <meta name="theme-color" content="#1c2230">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='16' cy='19.5' rx='7.5' ry='10' fill='%23a0703a'/%3E%3Cellipse cx='16' cy='12' rx='9.5' ry='4.5' fill='%235b4630'/%3E%3Crect x='15' y='3' width='2.2' height='6' rx='1' fill='%235b4630'/%3E%3C/svg%3E">
 <style>
@@ -62,7 +62,7 @@
   </header>
   <div id="scale" aria-hidden="true"><span class="bar"></span><span class="lbl"></span></div>
   <footer>
-    <p class="epitaph">Planted 1 January 2027. Expected to reach maturity around 2150.<br>Nobody reading this will see it finished.</p>
+    <p class="epitaph">Planted January 1, 2027. Expected to reach maturity around 2150.<br>Nobody reading this will see it finished.</p>
     <nav><button id="ringsBtn" type="button">Rings</button><span aria-hidden="true">·</span><button id="aboutBtn" type="button">About</button></nav>
   </footer>
 </div>
@@ -80,9 +80,9 @@
 
 <dialog id="aboutDlg">
   <h2>About</h2>
-  <p>This is one English oak, <i>Quercus robur</i>, planted at midnight GMT on 1&nbsp;January 2027. It grows at roughly the speed of a real oak growing in the open. It reaches about a hand’s height in its first summer, should be taller than a person by its eighth birthday, and will pass twenty metres in the early 2130s.</p>
-  <p>It follows the seasons of southern England. It comes into leaf in late April and turns in October. Young oaks often hold on to their dead leaves through winter, and this one does too.</p>
-  <p>Nothing about the tree is stored anywhere. The weather for every year, including droughts, late frosts, wet springs and autumn gales, comes from a fixed seed. So does the shape of every branch. The page works out from today’s date what the tree looks like. Everyone who opens it sees the same tree. If this website disappears, any copy of the file will still show the tree exactly as it should be.</p>
+  <p>This is one white oak, <i>Quercus alba</i>, planted at midnight Eastern time on January&nbsp;1, 2027. It grows at roughly the speed of a real white oak growing in the open. It reaches about a hand’s height in its first summer, should be taller than a person by its seventh birthday, and will pass seventy feet in the late 2130s. White oaks can live for four hundred years or more.</p>
+  <p>It follows the seasons of the North Carolina Piedmont. It comes into leaf in early April, the new leaves pink and silver at first, and turns deep red and purple from late October into November. Young oaks often hold on to their dead leaves through winter, and this one does too.</p>
+  <p>Nothing about the tree is stored anywhere. The weather for every year, including droughts, late frosts, hurricanes and ice storms, comes from a fixed seed. So does the shape of every branch. The page works out from today’s date what the tree looks like. Everyone who opens it sees the same tree. If this website disappears, any copy of the file will still show the tree exactly as it should be.</p>
   <p>Come back in a year.</p>
   <form method="dialog" class="close"><button>Close</button></form>
 </dialog>
@@ -94,7 +94,8 @@
 /* ================================================================
    Constants & deterministic randomness
    ================================================================ */
-const PLANT_T = Date.UTC(2027, 0, 1);
+const TZ = 5 * 36e5;                  // Eastern Standard Time: the tree keeps North Carolina's calendar
+const PLANT_T = Date.UTC(2027, 0, 1) + TZ;
 const FIRST = 2027;
 const SEED = 0x0a4c2027;
 const DAY = 864e5;
@@ -142,14 +143,17 @@ function yearInfo(y) {
   if (age === 1) { kind = 'first'; q = 1; }
   else if (r < 0.06) { kind = 'drought'; q = 0.45 + 0.2 * r01(y, 2); }
   else if (r < 0.12) { kind = 'frost'; q = Math.min(q, 0.95) * 0.85; }
-  else if (r < 0.155 && age > 30) kind = 'storm';
+  else if (r < 0.14 && age > 25) kind = 'hurricane';
+  else if (r < 0.175 && age > 25) kind = 'ice';
   else if (q >= 1.2) kind = 'great';
   else if (q >= 1.07) kind = 'good';
   else if (q <= 0.86) kind = 'poor';
   q = clamp(q, 0.4, 1.5);
-  const budburst = 112 + Math.round((r01(y, 3) - 0.5) * 16) + (kind === 'frost' ? 6 : 0);
-  const turn = 282 + Math.round((r01(y, 4) - 0.5) * 14) - (kind === 'drought' ? 10 : 0);
-  const mast = age >= 40 && r01(y, 5) < 0.22;
+  // leaves out in early to mid April; color from late October; bare by early December
+  const budburst = 101 + Math.round((r01(y, 3) - 0.5) * 16) + (kind === 'frost' ? 6 : 0);
+  const turn = 298 + Math.round((r01(y, 4) - 0.5) * 14) - (kind === 'drought' ? 10 : 0);
+  // white oaks crop irregularly: a few acorns from about 20, big crops once they're older
+  const mast = age >= 20 && r01(y, 5) < (age < 50 ? 0.1 : 0.18);
   info = { y, age, q, kind, budburst, turn, mast, w: ringBase(age) * q };
   YC.set(y, info);
   return info;
@@ -162,12 +166,12 @@ function Eend(y) {                    // effective growing-years accumulated by 
   return EE[i];
 }
 const growFrac = (doy, yi) => smooth((doy - yi.budburst + 4) / 122);
-function heightM(E) {                  // Chapman–Richards curve for an open-grown oak
+function heightM(E) {                  // Chapman–Richards curve for an open-grown white oak
   if (E <= 0) return 0;
-  return 26 * Math.pow(1 - Math.exp(-0.018 * E), 1.4) + 0.022 * Math.min(1, E * 30);
+  return 27 * Math.pow(1 - Math.exp(-0.017 * E), 1.3) + 0.022 * Math.min(1, E * 30);
 }
-const devOf = E => 1 - Math.exp(-E / 50);  // how far the branching pattern has developed (0..1)
-const leafLenOf = H => Math.min(0.11, 0.012 + 0.55 * H);
+const devOf = E => 1 - Math.exp(-E / 36);  // how far the branching pattern has developed (0..1)
+const leafLenOf = H => Math.min(0.14, 0.014 + 0.55 * H);
 
 /* ================================================================
    The tree's body: generated once from the seed
@@ -177,47 +181,81 @@ function pointAt(b, s) {
   const f = clamp(s / b.ds, 0, b.n - 1e-9), i = Math.floor(f), u = f - i;
   return [lerp(b.sx[i], b.sx[i + 1], u), lerp(b.sy[i], b.sy[i + 1], u), lerp(b.sa[i], b.sa[i + 1], u)];
 }
-function newBranch(R, parent, p, a0, full, k, wig, t0, dur, depth, kind) {
-  const b = { id: nextId++, parent, p, full, t0, dur, depth, kind, kids: [],
+// pw shapes how a branch lengthens over its growing time: above 1 it starts slowly and keeps going.
+function newBranch(R, parent, p, a0, full, k, wig, t0, dur, depth, kind, zz = 0, pw = 1) {
+  const b = { id: nextId++, parent, p, full, t0, dur, depth, kind, kids: [], pw, sag: 0, sagT: 1, off: 0,
               deathD: Infinity, deathT: Infinity, vis: false, cur: 0, load: 0, order: 0 };
   let x = 0, y = 0;
   if (parent) { const q = pointAt(parent, p); x = q[0]; y = q[1]; }
   const n = clamp(Math.ceil(full / 0.2), 3, 26);
   b.n = n; b.ds = full / n;
   b.sx = new Float64Array(n + 1); b.sy = new Float64Array(n + 1); b.sa = new Float64Array(n + 1);
-  const ph = R() * TAU, fq = (1.2 + R() * 1.8) * TAU / Math.max(full, 1.2);
+  b.sm = new Float64Array(n);
+  const ph = R() * TAU, fq = (1.6 + R() * 2.4) * TAU / Math.max(full, 1.2);
   const ang = s => a0 + k * s + wig * (Math.sin(fq * s + ph) - Math.sin(ph));
   for (let i = 0; i <= n; i++) {
     const s = i * b.ds;
-    b.sx[i] = x; b.sy[i] = y; b.sa[i] = ang(s);
-    if (i < n) { const a = ang(s + b.ds / 2); x += Math.sin(a) * b.ds; y += Math.cos(a) * b.ds; }
+    // zz: a little zigzag at each node, as oak shoots change direction at every bud
+    const jog = zz ? zz * (r01(b.id, i, 55) * 2 - 1) : 0;
+    b.sx[i] = x; b.sy[i] = y; b.sa[i] = ang(s) + jog;
+    if (i < n) { const a = ang(s + b.ds / 2) + jog; b.sm[i] = a; x += Math.sin(a) * b.ds; y += Math.cos(a) * b.ds; }
   }
-  if (parent) parent.kids.push(b);
+  b.sb = Float64Array.from(b.sa);
+  if (parent) { b.off = b.sb[0] - pointAt(parent, p)[2]; parent.kids.push(b); }
   return b;
 }
-function kid(R, parent, p, a, full, k, wig, dur, depth, kind) {
-  const reach = parent.t0 + (p / parent.full) * parent.dur;   // when the parent grows past p
-  return newBranch(R, parent, p, a, full, k, wig, reach + 0.004 + R() * 0.018, dur, depth, kind);
+function kid(R, parent, p, a, full, k, wig, dur, depth, kind, zz = 0, pw = 1) {
+  const reach = parent.t0 + Math.pow(p / parent.full, 1 / parent.pw) * parent.dur;   // when the parent grows past p
+  return newBranch(R, parent, p, a, full, k, wig, reach + 0.004 + R() * 0.018, dur, depth, kind, zz, pw);
 }
 const DUR = [0.45, 0.32, 0.15, 0.085, 0.055, 0.04, 0.03, 0.025];
 function subdivide(R, b, maxDepth, isRoot) {
   if (b.depth >= maxDepth) return;
   const L = b.full;
-  let p = L * (0.2 + 0.15 * R()), side = R() < 0.5 ? -1 : 1;
-  const step = L * (0.16 + 0.07 * R());
-  while (p < L * 0.95) {
-    const rel = p / L;
-    let a = pointAt(b, p)[2] + side * (0.42 + 0.5 * R());
-    const len = L * (0.5 + 0.25 * R()) * (1 - 0.5 * rel);
+  if (isRoot) {
+    let p = L * (0.2 + 0.15 * R()), side = R() < 0.5 ? -1 : 1;
+    const step = L * (0.16 + 0.07 * R());
+    while (p < L * 0.95) {
+      const rel = p / L;
+      const a = clamp(pointAt(b, p)[2] + side * (0.42 + 0.5 * R()), Math.PI - 1.52, Math.PI + 1.52);
+      const len = L * (0.5 + 0.25 * R()) * (1 - 0.5 * rel);
+      if (len < 0.07) break;
+      const c = kid(R, b, p, a, len, (R() - 0.5) * 0.5 / len, 0.15 + 0.15 * R(), DUR[b.depth + 1] * 1.3, b.depth + 1, 'root');
+      subdivide(R, c, maxDepth, true);
+      side = -side;
+      p += step * (0.7 + 0.6 * R());
+    }
+    return;
+  }
+  // Oak shoots: short, stiff and crooked, set wide, then a fan of shoots near the tip,
+  // because an oak's buds cluster at the end of each year's growth.
+  const twig = (p, a, len) => {
+    a = clamp(a, -1.9, 1.9);
+    // a side branch grows on its parent's schedule, finishing about when the parent does,
+    // so a limb and everything on it stay in proportion as they lengthen
+    const dur = Math.max(DUR[b.depth + 1], b.dur * (1 - p / L) * 0.38);
+    const c = kid(R, b, p, a, len, -a * (0.04 + 0.12 * R()) / len, 0.1 + 0.1 * R(),
+                  dur, b.depth + 1, 'twig', 0.2, b.pw > 1 ? 1.2 : 1);
+    if (b.kind === 'limb') { c.sag = 0.14; c.sagT = 0.7; }
+    subdivide(R, c, maxDepth, false);
+  };
+  const big = b.kind === 'limb';
+  let p = L * ((big ? 0.12 : 0.22) + 0.12 * R()), side = R() < 0.5 ? -1 : 1;
+  const step = L * (big ? 0.13 + 0.05 * R() : 0.2 + 0.08 * R());
+  while (p < L * (big ? 0.82 : 0.72)) {
+    const rel = p / L, len = L * (0.4 + 0.2 * R()) * (1 - 0.4 * rel);
     if (len < 0.07) break;
-    let k;
-    if (isRoot) { a = clamp(a, Math.PI - 1.52, Math.PI + 1.52); k = (R() - 0.5) * 0.5 / len; }
-    else { a = clamp(a, -1.7, 1.7); k = -a * (0.12 + 0.25 * R()) / len; }
-    const c = kid(R, b, p, a, len, k, isRoot ? 0.15 + 0.15 * R() : 0.08 + 0.1 * R(),
-                  DUR[b.depth + 1] * (isRoot ? 1.3 : 1), b.depth + 1, isRoot ? 'root' : 'twig');
-    subdivide(R, c, maxDepth, isRoot);
+    twig(p, pointAt(b, p)[2] + side * (0.7 + 0.6 * R()), len);
     side = -side;
     p += step * (0.7 + 0.6 * R());
+  }
+  const tipLen = L * (0.34 + 0.12 * R());
+  if (tipLen >= 0.07) {
+    const at = pointAt(b, L * 0.88)[2], n = R() < 0.45 ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const spread = n === 3 ? (i - 1) * 0.65 : (i ? 0.45 : -0.45);
+      twig(L * (0.82 + 0.12 * R()), at + spread + (R() - 0.5) * 0.25, tipLen * (0.85 + 0.3 * R()));
+    }
   }
 }
 function sortKids(b) { b.kids.sort((x, y) => x.p - y.p); b.kids.forEach(sortKids); }
@@ -225,38 +263,67 @@ function walk(b, fn) { fn(b); for (const c of b.kids) walk(c, fn); }
 
 function buildCrown() {
   const R = rng(SEED ^ 0x51ed0a);
-  const trunk = newBranch(R, null, 0, (R() - 0.5) * 0.06, 6, (R() - 0.5) * 0.02, 0.04, 0, DUR[0], 0, 'trunk');
-  // early side shoots, shed as the tree grows up
-  let p = 0.35, side = R() < 0.5 ? -1 : 1;
-  while (p < 3.0) {
-    const a = side * (0.75 + 0.45 * R()), len = 0.5 + 0.9 * R();
-    const c = kid(R, trunk, p, a, len, -a * 0.25 / len, 0.1, 0.16, 1, 'temp');
-    c.deathD = c.t0 + 0.14 + 0.16 * R() + p * 0.03;
+  // A young white oak keeps one straight leader up through an oval crown, with limbs set
+  // all the way up it. As it ages the low limbs keep lengthening, grow massive and settle
+  // almost level, and the top divides into several steep stems, until the crown is a broad
+  // dome much wider than the tree is tall.
+  const TL = 10;
+  const trunk = newBranch(R, null, 0, (R() - 0.5) * 0.05, TL, (R() - 0.5) * 0.02, 0.05, 0, 0.55, 0, 'trunk', 0.025);
+  // early side shoots on the lower stem, shed as the tree grows up
+  let p = 0.4, side = R() < 0.5 ? -1 : 1;
+  while (p < 2.2) {
+    const a = side * (0.75 + 0.45 * R()), len = 0.5 + 0.8 * R();
+    const c = kid(R, trunk, p, a, len, -a * 0.2 / len, 0.14, 0.14, 1, 'temp', 0.15);
+    c.deathD = c.t0 + 0.22 + 0.14 * R() + p * 0.03;
     subdivide(R, c, 4, false);
-    side = -side; p += 0.2 + 0.22 * R();
+    side = -side; p += 0.16 + 0.16 * R();
   }
-  // the great spreading limbs
-  p = 2.4 + 0.3 * R(); side = R() < 0.5 ? -1 : 1;
-  while (p < 5.5) {
-    const rel = (p - 2.4) / 3.1;
-    const a = side * (1.2 - 0.5 * rel + (R() - 0.5) * 0.3);
-    const len = (6.4 - 2.4 * rel) * (0.85 + 0.3 * R());
-    const c = kid(R, trunk, p, a, len, -a * (0.3 + 0.25 * R()) / len, 0.1 + 0.08 * R(), DUR[1], 1, 'limb');
-    subdivide(R, c, 6, false);
-    side = -side; p += 0.5 + 0.45 * R();
+  // scaffold limbs all the way up the leader: long and slow-growing low down, short near the top.
+  // The low ones lengthen slowly, so a middle-aged tree is not yet all low spread
+  p = 1.9 + 0.3 * R(); side = R() < 0.5 ? -1 : 1;
+  while (p < 9.4) {
+    const rel = (p - 1.9) / 7.5;
+    const a = side * (0.95 - 0.4 * rel + (R() - 0.5) * 0.16);
+    const len = (6.6 - 3.8 * rel) * (0.85 + 0.3 * R());
+    const c = kid(R, trunk, p, a, len, -a * (0.22 + 0.12 * R()) / len, 0.18 + 0.1 * R(),
+                  0.9 - 0.5 * rel, 1, 'limb', 0.07, 1.6 - 0.4 * rel);
+    c.sag = 0.3 * Math.pow(1 - rel, 1.3); c.sagT = 0.8;
+    subdivide(R, c, rel < 0.3 ? 5 : 4, false);
+    side = -side; p += 0.5 + 0.4 * R();
   }
-  // the crown
-  for (const [pp, aa, ll] of [[5.35, -0.5, 4.8], [5.65, 0.45, 4.6], [5.95, 0.03, 5.2]]) {
-    const a = aa + (R() - 0.5) * 0.2, len = ll * (0.9 + 0.2 * R());
-    const c = kid(R, trunk, pp, a, len, -a * 0.3 / len, 0.1, DUR[1], 1, 'limb');
-    subdivide(R, c, 6, false);
+  // small shoots all up the leader that fill out a young crown between the limbs,
+  // shed in middle age as the crown shades its own interior
+  { const R2 = rng(SEED ^ 0x70a1);
+    let q = 2.3 + 0.2 * R2(), sd = R2() < 0.5 ? -1 : 1;
+    while (q < 9.7) {
+      const a = sd * (0.55 + 0.5 * R2()), len = 0.8 + 1.0 * R2();
+      const c = kid(R2, trunk, q, a, len, -a * 0.25 / len, 0.14, 0.12, 1, 'temp', 0.15);
+      c.deathD = c.t0 + 0.28 + 0.16 * R2();
+      subdivide(R2, c, 3, false);
+      sd = -sd; q += 0.28 + 0.24 * R2();
+    }
+  }
+  // the low fork: thick stems that climb steeply from low on the trunk. Steady growers, they
+  // carry the dense rounded head of the old tree, like the stalks of a head of broccoli.
+  for (const [pp, aa, ll] of [[2.7, -0.5, 7.6], [3.05, 0.46, 7.3], [3.45, -0.12, 6.8], [3.8, 0.2, 6.2]]) {
+    const a = aa + (R() - 0.5) * 0.1, len = ll * (0.92 + 0.16 * R());
+    const c = kid(R, trunk, pp, a, len, -a * 0.12 / len, 0.16, 0.7, 1, 'limb', 0.06, 1.1);
+    c.sag = 0.06; c.sagT = 0.8;
+    subdivide(R, c, 5, false);
+  }
+  // steep stems that take over the top of the crown in later life
+  for (const [pp, aa, ll] of [[6.2, -0.38, 6.0], [7.0, 0.34, 5.6], [7.8, -0.22, 4.6]]) {
+    const a = aa + (R() - 0.5) * 0.12, len = ll * (0.9 + 0.2 * R());
+    const c = kid(R, trunk, pp, a, len, -a * 0.2 / len, 0.18, 0.45, 1, 'limb', 0.06, 1.2);
+    c.sag = 0.1; c.sagT = 0.8;
+    subdivide(R, c, 5, false);
   }
   sortKids(trunk);
   return trunk;
 }
 function buildRoots() {
   const R = rng(SEED ^ 0x2007);
-  const tap = newBranch(R, null, 0, Math.PI + (R() - 0.5) * 0.08, 2.4, 0, 0.12, 0, 0.32, 0, 'root');
+  const tap = newBranch(R, null, 0, Math.PI + (R() - 0.5) * 0.08, 3.0, 0, 0.12, 0, 0.32, 0, 'root');
   let p = 0.06, side = R() < 0.5 ? -1 : 1;
   while (p < 1.4) {
     const a = Math.PI - side * (1.1 + 0.35 * R());
@@ -271,26 +338,28 @@ function buildRoots() {
 const CROWN = buildCrown();
 const ROOTS = buildRoots();
 
-// Autumn gales: now and then one takes a branch.
+// Hurricanes in late summer and fall, ice storms in winter: now and then one takes a branch.
 const STORMS = new Map();
 (() => {
   const cands = [];
   walk(CROWN, b => { if (b.depth === 2 && b.parent.kind === 'limb') cands.push(b); });
   for (let y = FIRST; y < FIRST + 320; y++) {
-    if (yearInfo(y).kind !== 'storm' || r01(y, 31) > 0.55) continue;
-    const D = devOf(Eend(y));
+    const kind = yearInfo(y).kind;
+    if ((kind !== 'hurricane' && kind !== 'ice') || r01(y, 31) > 0.55) continue;
+    const D = devOf(Eend(kind === 'ice' ? y - 1 : y));
     const alive = cands.filter(b => b.deathT === Infinity && D > b.t0 + b.dur * 0.6);
     if (!alive.length) continue;
     const v = alive[Math.floor(r01(y, 30) * alive.length)];
-    v.deathT = Date.UTC(y, 9, 15) + Math.floor(r01(y, 32) * 45) * DAY;
-    STORMS.set(y, { t: v.deathT, side: v.sx[v.n] > 0 ? 'east' : 'west' });
+    v.deathT = kind === 'ice' ? Date.UTC(y, 0, 8) + Math.floor(r01(y, 32) * 45) * DAY + TZ
+                              : Date.UTC(y, 7, 20) + Math.floor(r01(y, 32) * 55) * DAY + TZ;
+    STORMS.set(y, { t: v.deathT, kind, side: v.sx[v.n] > 0 ? 'east' : 'west' });
   }
 })();
 
 function computeLoads(b, D, t) {
   if (D <= b.t0 || D >= b.deathD || t >= b.deathT) { b.vis = false; return 0; }
   b.vis = true;
-  b.cur = b.full * Math.min(1, (D - b.t0) / b.dur);
+  b.cur = b.full * Math.pow(Math.min(1, (D - b.t0) / b.dur), b.pw);
   let load = b.cur, ord = -1;
   for (const c of b.kids) {
     const l = computeLoads(c, D, t);
@@ -302,12 +371,25 @@ function computeLoads(b, D, t) {
 }
 function walkVis(b, fn) { if (!b.vis) return; fn(b); for (const c of b.kids) if (c.vis) walkVis(c, fn); }
 
+// Lay the crown out for this moment. Heavy limbs settle lower as they lengthen, from rising
+// at a slant in a young tree to nearly level in an old one, and carry their twigs with them.
+function layout(b, D) {
+  let x = 0, y = 0, base = b.sb[0];
+  if (b.parent) { const q = pointAt(b.parent, b.p); x = q[0]; y = q[1]; base = q[2] + b.off; }
+  if (b.sag) base += (Math.sign(base) || 1) * b.sag * smooth((D - b.t0 - 0.2) / b.sagT);
+  const d = base - b.sb[0];
+  for (let i = 0; i <= b.n; i++) {
+    b.sx[i] = x; b.sy[i] = y; b.sa[i] = b.sb[i] + d;
+    if (i < b.n) { const a = b.sm[i] + d; x += Math.sin(a) * b.ds; y += Math.cos(a) * b.ds; }
+  }
+}
+
 /* ================================================================
    The state of the tree at a moment
    ================================================================ */
 function stateAt(t) {
-  const d = new Date(t), Y = d.getUTCFullYear();
-  const doy = (t - Date.UTC(Y, 0, 1)) / DAY + 1;
+  const d = new Date(t - TZ), Y = d.getUTCFullYear();
+  const doy = (t - TZ - Date.UTC(Y, 0, 1)) / DAY + 1;
   const st = { t, Y, doy, age: Y - FIRST + 1, E: 0, H: 0, D: 0, rmm: 0, rings: [] };
   if (t < PLANT_T) { st.phase = 'before'; return st; }
   const yi = yearInfo(Y), f = growFrac(doy, yi);
@@ -337,15 +419,16 @@ function season(st) {
   S.marcFrac = S.leafOut ? marcAt(age) : marcAt(age - 1);
   S.frost = yi.kind === 'frost' && doy >= S.bud + 4 && doy < S.bud + 26;
   S.late = doy > 200;
-  S.snow = (doy < 70 || doy > 335) && r01(Y, Math.floor(doy / 6), 77) < 0.13;
+  S.snow = (doy < 65 || doy > 345) && r01(Y, Math.floor(doy / 6), 77) < 0.05;   // rare in the Piedmont
   return S;
 }
 
-const SPRING = ['#a3b84e', '#b2c45c', '#94ad45', '#bccb6a'];
-const SUMMER = ['#58752f', '#4c6a2a', '#64823a', '#41602a', '#6d8b41'];
-const LATE   = ['#4d6629', '#435d26', '#56702f', '#3b5424', '#5f7a37'];
-const AUT    = ['#7f8a33', '#a8932f', '#c4902d', '#b46e2a', '#8f5a31'];
-const MARC   = ['#9a7650', '#8a6744', '#a8845d'];
+const FLUSH  = ['#c9a29a', '#bfa79c', '#d3b2a8', '#b89a8f'];   // new white oak leaves: pink, silvery, downy
+const SPRING = ['#a6b25e', '#b3bd6c', '#98a856', '#bcc47a'];
+const SUMMER = ['#4f6b36', '#46622f', '#587539', '#3e5a2d', '#617e42'];
+const LATE   = ['#46602f', '#3e582b', '#4f6a33', '#365028', '#58733c'];
+const AUT    = ['#7c6a35', '#93442f', '#842d2d', '#6c2637', '#7a4a33'];   // bronze, red, burgundy, purple, russet
+const MARC   = ['#8f6c4c', '#806146', '#a07e5c'];
 const FROSTC = '#5b4a32';
 const pick = (arr, u) => arr[Math.min(arr.length - 1, Math.floor(u * arr.length))];
 
@@ -354,7 +437,7 @@ function leafColor(u1, u2, u4, S) {
   const held = u2 < S.marcFrac;
   if (!held && S.fallT > 0 && S.fallT > (u2 - S.marcFrac) / (1 - S.marcFrac)) return null;
   if (S.frost && u1 < 0.55) return FROSTC;
-  if (S.springT < 1 && u1 > S.springT) return pick(SPRING, u4);
+  if (S.springT < 1 && u1 > S.springT) return pick(S.springT < 0.5 ? FLUSH : SPRING, u4);
   const a = S.autumnT + (u1 - 0.5) * 0.7;
   if (a <= 0) return pick(S.late ? LATE : SUMMER, u4);
   if (held && a > 1.1) return pick(MARC, u4);
@@ -362,11 +445,18 @@ function leafColor(u1, u2, u4, S) {
 }
 
 /* ================================================================
-   Colour helpers
+   Color helpers
    ================================================================ */
 const hex = c => { const n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
 const rgb = a => `rgb(${a[0] | 0},${a[1] | 0},${a[2] | 0})`;
 const mixC = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const toHex = a => '#' + a.map(v => clamp(Math.round(v), 0, 255).toString(16).padStart(2, '0')).join('');
+const TONE = new Map();
+const tone = (c, l) => {
+  const k = c + l; let t = TONE.get(k);
+  if (!t) TONE.set(k, t = toHex(l === 0 ? hex(c).map(v => v * 0.7) : l === 1 ? hex(c).map(v => v * 0.9) : hex(c).map(v => v * 1.1 + 12)));
+  return t;
+};
 const SHADE = new Map();
 const shade = c => { let s = SHADE.get(c); if (!s) SHADE.set(c, s = rgb(hex(c).map(v => v * 0.78))); return s; };
 
@@ -382,23 +472,28 @@ function resize() {
   cv.width = layer.width = w; cv.height = layer.height = h;
 }
 
+// A white oak leaf: three pairs of rounded, finger-like lobes swept toward the tip and a
+// lobed tip, seven lobes in all, cut deep; a long, narrow wedge at the base; a short stalk.
 const LEAF_PATH = (() => {
-  const hw = (u, ph) => {
-    const env = Math.pow(u, 0.7) * Math.pow(1 - u, 0.45) / 0.462;
-    const lobe = 0.38 + 0.62 * Math.abs(Math.sin(Math.PI * (4.5 * u + ph)));
-    return 0.3 * env * lobe + 0.012 * (1 - u);
+  const LOBES = [[0.37, 0.30, 0.085], [0.57, 0.33, 0.09], [0.76, 0.25, 0.08], [0.9, 0.14, 0.1]];
+  const floor = u => u < 0.3 ? 0.075 * u / 0.3 : 0.07 * (1 - smooth((u - 0.8) / 0.2));
+  const hw = (u, sh) => {
+    let h = floor(u);
+    for (const [c, a, w] of LOBES) { const z = (u - c - (c < 0.85 ? sh : 0)) / w; if (z > -1 && z < 1) h = Math.max(h, a * Math.sqrt(1 - z * z)); }
+    return u >= 1 ? 0 : h;
   };
-  const p = new Path2D(), N = 40;
-  p.moveTo(0, -0.01);
-  for (let i = 0; i <= N; i++) { const u = i / N; p.lineTo(0.09 + 0.91 * u, -hw(u, 0)); }
-  for (let i = N; i >= 0; i--) { const u = i / N; p.lineTo(0.09 + 0.91 * u, hw(u, 0.07)); }
-  p.lineTo(0, 0.01); p.closePath();
+  const p = new Path2D(), N = 140, st = 0.06;
+  const pt = (u, sh, sg) => { const h = hw(u, sh); return [st + (1 - st) * u + 0.4 * (h - floor(u)), sg * h]; };
+  p.moveTo(0, -0.008);
+  for (let i = 0; i <= N; i++) { const [x, y] = pt(i / N, 0, -1); p.lineTo(x, y); }
+  for (let i = N; i >= 0; i--) { const [x, y] = pt(i / N, 0.025, 1); p.lineTo(x, y); }
+  p.lineTo(0, 0.008); p.closePath();
   return p;
 })();
 
 function skyLight(t, doy) {
   const d = new Date(t), hr = d.getHours() + d.getMinutes() / 60;
-  const dl = 12 + 4.3 * Math.sin(TAU * (doy - 80) / 365.25);
+  const dl = 12 + 2.45 * Math.sin(TAU * (doy - 80) / 365.25);
   const rise = 12.3 - dl / 2, set = 12.3 + dl / 2;
   const L = smooth(Math.min((hr - rise + 0.7) / 1.4, (set + 0.7 - hr) / 1.4));
   return { L, tw: Math.max(0, 1 - Math.abs(L - 0.5) * 2) };
@@ -436,7 +531,7 @@ function drawBranch(b, P) {
     while (ki < kids.length && kids[ki].p <= s0) { if (kids[ki].vis) beyond -= kids[ki].load; ki++; }
     let ex, ey;
     if (i * b.ds > b.cur) { const q = pointAt(b, b.cur); ex = q[0]; ey = q[1]; } else { ex = b.sx[i]; ey = b.sy[i]; }
-    const r = P.cR * Math.sqrt(Math.max(0, b.cur - s0 + beyond));
+    const r = P.cR * Math.pow(Math.max(0, b.cur - s0 + beyond), P.pe);
     const x1 = P.cx + ex * P.uPx, y1 = P.oy - ey * P.uPx;
     g.lineWidth = Math.max(P.minW, 2 * r * P.uPx);
     g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
@@ -453,23 +548,34 @@ function collectLeaves(S, P) {
   let anyRib = false;
   walkVis(CROWN, b => {
     // leaves along outer branches; on bigger ones, only beyond the last side branch
+    // (a young tree also carries leaves further along its limbs)
     let from = 0.25;
     if (b.order > 2) {
       let last = 0;
       for (const c of b.kids) if (c.vis) last = c.p;
       from = Math.max(0.5, last / b.cur);
+      if (b.kind !== 'trunk') from = lerp(0.3, from, smooth((P.H - 7) / 11));
+      else from = lerp(0.45, from, smooth((P.H - 6) / 6));   // a young leader is leafy along its upper half
       if (from > 0.97) return;
     }
     const R = rng(hashN(b.id, 4242));
-    const n = Math.min(60, 1 + Math.floor(b.cur * (1 - from) * P.sUnit / (Lm * (cluster ? 0.2 : 0.26))));
+    // each leafy shoot is a clump, lit from above: lighter on top, darker underneath
+    const ctr = pointAt(b, (from + 1) / 2 * b.cur), cyPx = P.gY - ctr[1] * P.uPx;
+    const radPx = Math.max(mark * 1.5, (1 - from) * b.cur * 0.5 * P.uPx);
+    const dense = lerp(3, 1, smooth((P.H - 5) / 11));           // young trees are thick with leaves
+    const n = Math.min(120, 1 + Math.floor(dense * b.cur * (1 - from) * P.sUnit / (Lm * (cluster ? 0.2 : 0.26))));
     for (let j = 0; j < n; j++) {
-      const pos = from + (1 - from) * R(), side = R() < 0.5 ? -1 : 1, ang = R(), size = 0.75 + 0.35 * R();
-      const u1 = R(), u2 = R(), u3 = R(), u4 = R(), spread = R();
-      const col = leafColor(u1, u2, u4, S);
-      if (!col) continue;
+      const pos = from + (1 - from) * Math.sqrt(R()), side = R() < 0.5 ? -1 : 1, ang = R(), size = 0.75 + 0.35 * R();
+      const u1 = R(), u2 = R(), u3 = R(), u4 = R(), spread = R(), u5 = R();
+      const col0 = leafColor(u1, u2, u4, S);
+      if (!col0) continue;
       const q = pointAt(b, pos * b.cur);
       let x = P.cx + q[0] * P.uPx, y = P.gY - q[1] * P.uPx;
       if (cluster) { const off = side * spread * mark * 1.2; x += Math.cos(q[2]) * off; y += Math.sin(q[2]) * off; }
+      const hy = q[1] / P.btop, dx = (q[0] - P.bx) / P.bw, dy = (q[1] - 0.6 * P.btop) / (0.5 * P.btop);
+      const local = clamp((cyPx - y) / radPx, -1, 1);
+      const lit = 0.38 * hy + 0.42 * Math.min(1.2, Math.hypot(dx, dy)) / 1.2 + 0.3 * local + (u5 - 0.5) * 0.25;
+      const col = tone(col0, lit < 0.42 ? 0 : lit < 0.68 ? 1 : 2);
       const th = q[2] + side * (0.5 + 0.8 * ang) - Math.PI / 2;
       const L = mark * size, c = Math.cos(th), s = Math.sin(th);
       const map = u3 < 0.4 ? back : front;
@@ -490,16 +596,19 @@ function collectLeaves(S, P) {
 
 function drawAcorn(x, y, L, rot, alpha) {
   g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = alpha;
-  g.fillStyle = '#9a6a35';
-  g.beginPath(); g.ellipse(0, L * 0.1, L * 0.34, L * 0.48, 0, 0, TAU); g.fill();
+  g.fillStyle = '#9c6b38';
+  g.beginPath(); g.ellipse(0, L * 0.12, L * 0.27, L * 0.5, 0, 0, TAU); g.fill();
   g.fillStyle = 'rgba(255,228,175,0.22)';
-  g.beginPath(); g.ellipse(-L * 0.12, L * 0.05, L * 0.07, L * 0.24, 0, 0, TAU); g.fill();
-  g.fillStyle = '#6b5236';
-  g.beginPath(); g.ellipse(0, -L * 0.25, L * 0.39, L * 0.19, 0, 0, TAU); g.fill();
-  g.strokeStyle = '#5a4430'; g.lineWidth = Math.max(1, L * 0.06); g.lineCap = 'round';
-  g.beginPath(); g.moveTo(0, -L * 0.4); g.lineTo(L * 0.05, -L * 0.55); g.stroke();
-  g.fillStyle = 'rgba(40,28,18,0.35)';
-  for (let i = 0; i < 14; i++) { const a = Math.PI + (i / 13) * Math.PI; g.fillRect(Math.cos(a) * L * 0.3 - 1, -L * 0.25 + Math.sin(a) * L * 0.12, Math.max(1, L * 0.04), Math.max(1, L * 0.04)); }
+  g.beginPath(); g.ellipse(-L * 0.1, L * 0.08, L * 0.055, L * 0.26, 0, 0, TAU); g.fill();
+  g.fillStyle = '#8a7556';
+  g.beginPath(); g.ellipse(0, -L * 0.3, L * 0.31, L * 0.13, 0, 0, TAU); g.fill();
+  g.strokeStyle = '#6a5640'; g.lineWidth = Math.max(1, L * 0.05); g.lineCap = 'round';
+  g.beginPath(); g.moveTo(0, -L * 0.42); g.lineTo(L * 0.03, -L * 0.52); g.stroke();
+  g.fillStyle = 'rgba(60,44,28,0.45)';                // the cup's warty scales
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * TAU, rr = i % 2 ? 0.55 : 0.85;
+    g.beginPath(); g.arc(Math.cos(a) * L * 0.27 * rr, -L * 0.3 + Math.sin(a) * L * 0.1 * rr, Math.max(0.8, L * 0.035), 0, TAU); g.fill();
+  }
   g.restore();
 }
 
@@ -543,6 +652,7 @@ function render(st) {
   let sUnit = 1, minX = 0, maxX = 0, maxY = 0, leafLen = 0.02;
   if (isTree) {
     computeLoads(CROWN, st.D, st.t);
+    walkVis(CROWN, b => layout(b, st.D));
     walkVis(CROWN, b => {
       const m = Math.min(b.n, Math.ceil(b.cur / b.ds));
       for (let i = 0; i <= m; i++) {
@@ -582,22 +692,25 @@ function render(st) {
   let P = null, leaves = null;
   if (isTree) {
     const uPx = sUnit * ppm;
-    const Rt = st.rmm / 1000;                          // trunk radius, metres
-    P = { cx, gY, oy: gY, uPx, sUnit, ppm, leafLen, minW: 0.8 * dpr, cR: (Rt / sUnit) / Math.sqrt(CROWN.load) };
+    const Rt = st.rmm / 1000;                          // trunk radius, meters
+    // limb thickness: a little stouter than strict pipe-model proportions, as in old oaks
+    P = { cx, gY, oy: gY, uPx, sUnit, ppm, leafLen, H: st.H, minW: 0.8 * dpr, pe: 0.36, cR: (Rt / sUnit) / Math.pow(CROWN.load, 0.36),
+          bx: (minX + maxX) / 2, bw: Math.max(1e-6, (maxX - minX) / 2), btop: Math.max(maxY, 1e-6) };
     leaves = collectLeaves(S, P);
     for (const [col, path] of leaves.back) { g.fillStyle = shade(col); g.fill(path); }
     const age = st.age;
-    g.strokeStyle = rgb(mixC(hex('#6e5a40'), hex('#55504a'), clamp(age / 50, 0, 1)));
+    g.strokeStyle = rgb(mixC(hex('#6b5a48'), hex('#7a766e'), clamp(age / 40, 0, 1)));   // white oak's pale grey bark
     g.fillStyle = g.strokeStyle;
     g.lineCap = 'round'; g.lineJoin = 'round';
     walkVis(CROWN, b => drawBranch(b, P));
-    // root flare
-    const rp = Rt * ppm;
+    // root flare, broadening as the tree ages
+    const rp = Rt * ppm, fa = clamp(age / 120, 0, 1);
     if (rp > 1.5) {
-      g.beginPath(); g.moveTo(cx - rp * 1.7, gY + 1);
-      g.quadraticCurveTo(cx - rp * 1.02, gY - rp * 0.15, cx - rp, gY - rp * 2.4);
-      g.lineTo(cx + rp, gY - rp * 2.4);
-      g.quadraticCurveTo(cx + rp * 1.02, gY - rp * 0.15, cx + rp * 1.7, gY + 1);
+      const fw = 1.7 + 0.9 * fa, fh = 2.4 + 2.6 * fa;
+      g.beginPath(); g.moveTo(cx - rp * fw, gY + 1);
+      g.quadraticCurveTo(cx - rp * 1.02, gY - rp * 0.15, cx - rp, gY - rp * fh);
+      g.lineTo(cx + rp, gY - rp * fh);
+      g.quadraticCurveTo(cx + rp * 1.02, gY - rp * 0.15, cx + rp * fw, gY + 1);
       g.closePath(); g.fill();
     }
   }
@@ -620,12 +733,12 @@ function render(st) {
 
   // roots
   if (st.phase !== 'before') {
-    const rootE = st.phase === 'acorn' ? 0.3 * smooth((st.doy - 45) / (S.bud - 45)) : st.E + 0.3;
+    const rootE = st.phase === 'acorn' ? 0.12 + 0.18 * smooth((st.doy - 45) / (S.bud - 45)) : st.E + 0.3;
     const rD = 1 - Math.exp(-rootE / 45);
     if (rD > 0) {
       computeLoads(ROOTS, rD, st.t);
       const sr = 1.6, Rt = Math.max(0.0006, st.rmm / 1000);
-      const RP = { cx, oy: gY + 0.015 * ppm, uPx: sr * ppm, minW: 0.7 * dpr, cR: (Rt * 0.5 / sr) / Math.sqrt(Math.max(ROOTS.load, 1e-9)) };
+      const RP = { cx, oy: gY + 0.015 * ppm, uPx: sr * ppm, minW: 0.7 * dpr, pe: 0.5, cR: (Rt * 0.5 / sr) / Math.sqrt(Math.max(ROOTS.load, 1e-9)) };
       g.save(); g.beginPath(); g.rect(0, gY, W, Hc - gY); g.clip();
       g.strokeStyle = st.E > 6 ? 'rgba(122,98,74,0.8)' : 'rgba(196,171,132,0.9)'; g.lineCap = 'round';
       walkVis(ROOTS, b => drawBranch(b, RP));
@@ -705,19 +818,31 @@ function render(st) {
 }
 
 function updateScale(cssPpm) {
-  const opts = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20];
+  const opts = [[0.0254, '1 in'], [0.0508, '2 in'], [0.1524, '6 in'], [0.3048, '1 ft'], [0.6096, '2 ft'],
+                [1.524, '5 ft'], [3.048, '10 ft'], [6.096, '20 ft'], [15.24, '50 ft']];
   let best = opts[0];
-  for (const o of opts) if (o * cssPpm <= 110) best = o;
-  $('scale').querySelector('.bar').style.width = Math.round(best * cssPpm) + 'px';
-  $('scale').querySelector('.lbl').textContent = best < 1 ? `${Math.round(best * 100)} cm` : `${best} m`;
+  for (const o of opts) if (o[0] * cssPpm <= 110) best = o;
+  $('scale').querySelector('.bar').style.width = Math.round(best[0] * cssPpm) + 'px';
+  $('scale').querySelector('.lbl').textContent = best[1];
 }
 
 /* ================================================================
    Words
    ================================================================ */
-const fmtLen = m => m < 1 ? `${Math.max(1, Math.round(m * 100))} cm` : m < 10 ? `${m.toFixed(2)} m` : `${m.toFixed(1)} m`;
-const fmtDia = mm => mm < 10 ? `${mm.toFixed(1)} mm` : mm < 1000 ? `${(mm / 10).toFixed(1)} cm` : `${(mm / 1000).toFixed(2)} m`;
-const fmtDay = (y, doy) => new Date(Date.UTC(y, 0, 1) + (Math.floor(doy) - 1) * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+const fmtLen = m => {
+  const n = Math.round(m / 0.0254);
+  if (n < 12) return `${Math.max(1, n)} in`;
+  const ft = Math.floor(n / 12), i = n % 12;
+  return ft >= 10 ? `${Math.round(m / 0.3048)} ft` : i ? `${ft} ft ${i} in` : `${ft} ft`;
+};
+const fmtFrac = i => {                 // under an inch, in sixteenths: 3/16 in, 1/2 in
+  let n = Math.round(i * 16), d = 16;
+  if (n === 0) return 'under 1/16 in';
+  while (n % 2 === 0 && d > 2) { n /= 2; d /= 2; }
+  return n === d ? '1 in' : `${n}/${d} in`;
+};
+const fmtDia = mm => { const i = mm / 25.4; return i < 1 ? fmtFrac(i) : i < 10 ? `${i.toFixed(1)} in` : i < 24 ? `${Math.round(i)} in` : fmtLen(mm / 1000); };
+const fmtDay = (y, doy) => new Date(Date.UTC(y, 0, 1) + (Math.floor(doy) - 1) * DAY).toLocaleDateString('en-US', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 
 function seasonLine(st, S) {
@@ -731,14 +856,15 @@ function seasonLine(st, S) {
   else if (age === 1 && doy < S.bud + 21) s = 'The shoot is up. Its first leaves are unfolding.';
   else if (S.frost) s = 'A late frost blackened the new leaves. It will put out a second set.';
   else if (doy < S.bud + 8) s = 'Spring. The buds are breaking.';
-  else if (doy < S.bud + 35) s = 'Spring. New leaves, still soft and yellow-green.';
+  else if (doy < S.bud + 17) s = 'Spring. The new leaves are pink and silver, and soft with down.';
+  else if (doy < S.bud + 35) s = 'Spring. The young leaves are turning green.';
   else if (doy < S.turn - 70) s = 'Early summer. In full leaf.';
-  else if (doy >= 214 && doy < 240 && age > 2) s = 'Late summer. A second flush of reddish shoots is coming through, as it does every August.';
+  else if (doy >= 214 && doy < 245 && yi.kind === 'drought') s = 'Late summer. Dry and hot; the leaves are tired and dusty.';
   else if (doy < S.turn) s = 'Summer. In full leaf.';
-  else if (S.fallT <= 0) s = 'Autumn. The leaves are starting to turn.';
-  else if (S.fallT < 1) s = yi.mast ? 'Autumn. Leaves falling, and acorns everywhere: a mast year.' : 'Autumn. The leaves are coming down.';
-  else if (S.marcFrac > 0.05) s = 'Late autumn. Most leaves are down, but the young tree keeps a few brown ones.';
-  else s = 'Late autumn. Bare branches.';
+  else if (S.fallT <= 0) s = 'Fall. The leaves are turning deep red and purple.';
+  else if (S.fallT < 1) s = yi.mast ? 'Fall. Leaves coming down, and acorns everywhere: a mast year.' : 'Fall. The leaves are coming down.';
+  else if (S.marcFrac > 0.05) s = 'Late fall. Most leaves are down, but the young tree keeps a few brown ones.';
+  else s = 'Late fall. Bare branches.';
   if (S.snow) s += ' Snow on the ground.';
   return s;
 }
@@ -765,28 +891,28 @@ function updateText(st) {
   let l1, l2;
   if (st.phase === 'before') {
     l1 = 'Not planted yet.';
-    l2 = `The acorn goes into the ground at midnight GMT on 1 January 2027, in ${countdown(PLANT_T - st.t)}.`;
+    l2 = `The acorn goes into the ground at midnight Eastern time on January 1, 2027, in ${countdown(PLANT_T - st.t)}.`;
   } else if (st.phase === 'acorn') {
     l1 = 'Year 1 · the acorn is in the ground';
-    const rootE = 0.3 * smooth((st.doy - 45) / (S.bud - 45));
+    const rootE = 0.12 + 0.18 * smooth((st.doy - 45) / (S.bud - 45));
     const rootM = (1 - Math.exp(-rootE / 45)) / ROOTS.dur * ROOTS.full * 1.6;
-    l2 = rootE <= 0 ? 'It is lying in the cold soil. A root will come first, in March, and the shoot in late April.'
-                    : `It has put down a root ${fmtLen(Math.min(rootM, ROOTS.full * 1.6))} long. The shoot should come up in late April.`;
+    l2 = `It sprouted a root last fall, as white oak acorns do. The root is ${fmtLen(Math.min(rootM, ROOTS.full * 1.6))} long now, and the shoot should come up in April.`;
   } else {
     l1 = `Year ${st.age} · ${fmtLen(st.H)} tall · trunk ${fmtDia(2 * st.rmm)} across`;
     l2 = seasonLine(st, S) + growthLine(st);
   }
   $('l1').textContent = l1;
   $('l2').textContent = l2;
-  $('l3').textContent = new Date(st.t).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('l3').textContent = new Date(st.t).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   cv.setAttribute('aria-label', `${l1}. ${l2}`);
 }
 
 const NOTES = {
   first: ['The first ring. The shoot came up on %d.'],
   drought: ['A drought year. Barely a ring at all.', 'Dry from May to September. A thin, tight ring.', 'A hot, dry summer. It shut down early.', 'Weeks without rain. The leaves browned by August.'],
-  frost: ['A late frost killed the first leaves. It leafed out again in June.', 'Frost in May. A slow start.', 'A hard frost the week the leaves opened. It grew a second set.', 'A cold, late spring.'],
-  storm: ['A wild autumn.', 'Gales in the autumn.'],
+  frost: ['A late frost killed the first leaves. It leafed out again in May.', 'Frost in late April. A slow start.', 'A hard frost the week the leaves opened. It grew a second set.', 'A cold, late spring.'],
+  hurricane: ['The remains of a hurricane came through.', 'A tropical storm brought wind and heavy rain.'],
+  ice: ['An ice storm in the winter.', 'Freezing rain coated every twig.'],
   great: ['Warm and wet. One of its best years.', 'A long, soft growing season. A wide ring.'],
   good: ['A wet spring and good growth.', 'A kind year.', 'Plenty of rain at the right time.'],
   poor: ['A cool, grey summer. Slow growth.', 'A thin year.'],
@@ -796,18 +922,22 @@ function ringNote(y, t) {
   const yi = yearInfo(y), arr = NOTES[yi.kind];
   let s = arr[Math.floor(r01(y, 20) * arr.length)].replace('%d', fmtDay(y, yi.budburst));
   const storm = STORMS.get(y);
-  if (storm && t >= storm.t) s += ` A gale on ${fmtDay(y, (storm.t - Date.UTC(y, 0, 1)) / DAY + 1)} took a branch from the ${storm.side} side.`;
+  if (storm && t >= storm.t) {
+    const day = fmtDay(y, (storm.t - TZ - Date.UTC(y, 0, 1)) / DAY + 1);
+    s += storm.kind === 'ice' ? ` The ice on ${day} brought down a branch on the ${storm.side} side.`
+                              : ` High winds on ${day} took a branch from the ${storm.side} side.`;
+  }
   if (yi.mast && t >= Date.UTC(y, 8, 20)) s += ' A mast year: a huge crop of acorns.';
   return s;
 }
 
-const MILESTONES = [[0.5, 'Knee-high.'], [1.75, 'Taller than a person.'], [4.4, 'Taller than a double-decker bus.'],
-  [8, 'As tall as a two-storey house.'], [15, 'Fifteen metres tall.'], [20, 'Twenty metres tall.'], [25, 'Twenty-five metres tall.']];
+const MILESTONES = [[0.5, 'Knee-high.'], [1.75, 'Taller than a person.'], [3.3, 'Taller than a school bus.'],
+  [7.5, 'As tall as a two-story house.'], [15.24, 'Fifty feet tall.'], [21.34, 'Seventy feet tall.'], [24.38, 'Eighty feet tall.']];
 
 function notableYears(st) {
   const out = [];
   if (st.phase === 'before') return out;
-  out.push([FIRST, 'Planted at midnight on 1 January.' + (st.Y > FIRST || st.phase === 'tree' ? ` The shoot came up on ${fmtDay(FIRST, yearInfo(FIRST).budburst)}.` : '')]);
+  out.push([FIRST, 'Planted at midnight on January 1.' + (st.Y > FIRST || st.phase === 'tree' ? ` The shoot came up on ${fmtDay(FIRST, yearInfo(FIRST).budburst)}.` : '')]);
   let mi = 0, mastSeen = false;
   for (let y = FIRST; y < st.Y; y++) {
     const yi = yearInfo(y), h = heightM(Eend(y)), bits = [];
